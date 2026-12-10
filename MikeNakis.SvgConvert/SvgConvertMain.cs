@@ -10,7 +10,7 @@ using SysGlob = System.Globalization;
 using SysIo = System.IO;
 
 // One command-line to try debugging:
-// windows-ico ..\..\Solution\WowsIntel\WowsIntel.ico.svg ..\..\Solution\WowsIntel\obj\WowsIntel.ico --sizes=16,32,48,256
+// windows-ico ..\..\Solution\WowsIntel\WowsIntel-icon.svg ..\..\Solution\WowsIntel\obj\WowsIntel.ico --sizes=16,32,48,256
 
 sealed class Svg2IcoMain
 {

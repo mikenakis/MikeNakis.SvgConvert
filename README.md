@@ -1,7 +1,7 @@
 # MikeNakis.SvgConvert<br><sub><sup>Converts SVG files to other file formats. (PNG and ICO.)</sub></sup>
 
 <p align="center">
-  <img title="MikeNakis.SvgConvert icon" src="MikeNakis.SvgConvert/SvgConvert.ico.svg" width="256" />
+  <img title="MikeNakis.SvgConvert icon" src="MikeNakis.SvgConvert/MikeNakis.SvgConvert-icon.svg" width="256" />
 </p>
 
 [![Build](https://github.com/mikenakis/MikeNakis.SvgConvert/actions/workflows/continuous-integration.yml/badge.svg)](https://github.com/mikenakis/MikeNakis.SvgConvert/actions/workflows/SvgConvert-build-and-test-on-push.yml)
