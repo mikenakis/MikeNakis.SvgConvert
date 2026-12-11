@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<LangVersion>Default</LangVersion>
+		<IsTestProject>True</IsTestProject>
+		<Configurations>Debug</Configurations>
+	</PropertyGroup>
+
+	<Import Project="..\AllProjects.proj.xml" />
+
+	<ItemGroup>
+		<ProjectReference Include="..\MikeNakis.SvgConvert\MikeNakis.SvgConvert.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="..\MikeNakis.SvgConvert\MikeNakis.SvgConvert-icon.svg" CopyToOutputDirectory="PreserveNewest" Visible="False" />
+	</ItemGroup>
+
+</Project>

@@ -14,7 +14,8 @@ using SysIo = System.IO;
 
 sealed class Svg2IcoMain
 {
-	static int Main( string[] arguments )
+	// [Claude] Main is internal so that the test project, through InternalsVisibleTo, can invoke it in-process.
+	internal static int Main( string[] arguments )
 	{
 		try
 		{

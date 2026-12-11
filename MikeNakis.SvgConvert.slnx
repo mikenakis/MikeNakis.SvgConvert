@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="MikeNakis.SvgConvert Test\MikeNakis.SvgConvert Test.csproj" />
   <Project Path="MikeNakis.SvgConvert\MikeNakis.SvgConvert.csproj" />
 </Solution>

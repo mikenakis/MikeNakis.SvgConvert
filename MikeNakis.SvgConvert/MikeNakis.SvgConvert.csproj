@@ -34,6 +34,10 @@
 	<Import Project="..\AllProjects.proj.xml" />
 
 	<ItemGroup>
+		<InternalsVisibleTo Include="MikeNakis.SvgConvert Test" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<PackageReference Include="SkiaSharp" Version="3.119.0" />
 		<PackageReference Include="Svg.Skia" Version="3.0.3" />
 		<!-- [Claude] SkiaSharp and HarfBuzzSharp bring native libraries only for Windows and macOS, so the Linux ones are referenced explicitly; otherwise, the tool fails on Linux, where the CI build runs.
