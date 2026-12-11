@@ -147,70 +147,69 @@ sealed class Svg2IcoMain
 				writeWindowsIco( squarePicture, outputFilePath, iconSizes );
 		}
 		return;
-	}
 
-	// [Claude]: Returns a new picture of the given side, with the given picture drawn centered in it.
-	static Sk.SKPicture squarePictureFromPicture( Sk.SKPicture picture, float side )
-	{
-		Sk.SKRect cullRect = picture.CullRect;
-		assert( side >= cullRect.Width && side >= cullRect.Height );
-		float offsetX = (side - cullRect.Width) / 2 - cullRect.Left;
-		float offsetY = (side - cullRect.Height) / 2 - cullRect.Top;
-		Sk.SKMatrix matrix = Sk.SKMatrix.CreateTranslation( offsetX, offsetY );
-		Sk.SKRect squareRect = new( 0, 0, side, side );
-		using( Sk.SKPictureRecorder recorder = new() )
+		static Sk.SKPicture squarePictureFromPicture( Sk.SKPicture picture, float side )
 		{
-			Sk.SKCanvas canvas = recorder.BeginRecording( squareRect );
-			canvas.DrawPicture( picture, in matrix );
-			return recorder.EndRecording();
-		}
-	}
-
-	static void writeWindowsIco( Sk.SKPicture svgPicture, string outputFilePath, IReadOnlyList<int> iconSizes )
-	{
-		byte[][] imageDataArrays = new byte[iconSizes.Count][];
-		for( int i = 0; i < iconSizes.Count; i++ )
-		{
-			int width = iconSizes[i];
-			int height = iconSizes[i];
-			generatePngData( svgPicture, width, height, data =>
+			Sk.SKRect cullRect = picture.CullRect;
+			assert( side >= cullRect.Width && side >= cullRect.Height );
+			float offsetX = (side - cullRect.Width) / 2 - cullRect.Left;
+			float offsetY = (side - cullRect.Height) / 2 - cullRect.Top;
+			Sk.SKMatrix matrix = Sk.SKMatrix.CreateTranslation( offsetX, offsetY );
+			Sk.SKRect squareRect = new( 0, 0, side, side );
+			using( Sk.SKPictureRecorder recorder = new() )
 			{
-				SysIo.MemoryStream memoryStream = new();
-				data.SaveTo( memoryStream );
-				imageDataArrays[i] = memoryStream.ToArray();
-			} );
+				Sk.SKCanvas canvas = recorder.BeginRecording( squareRect );
+				canvas.DrawPicture( picture, in matrix );
+				return recorder.EndRecording();
+			}
 		}
 
-		Sys.Console.WriteLine( $"Writing {outputFilePath}" );
-		using( SysIo.FileStream stream = SysIo.File.Create( outputFilePath ) )
+		static void writeWindowsIco( Sk.SKPicture svgPicture, string outputFilePath, IReadOnlyList<int> iconSizes )
 		{
-			// See https://en.wikipedia.org/wiki/ICO_(file_format)
-			const int iconDirStructureSize = 6;
-			const int iconDirEntryStructureSize = 16;
-			using SysIo.BinaryWriter writer = new( stream );
-			writer.Write( (short)0 );   // 0 : reserved
-			writer.Write( (short)1 );   // 2 : 1=ico, 2=cur
-			writer.Write( (short)iconSizes.Count ); // 4 : number of images
-			assert( stream.Length == iconDirStructureSize );
-			int imageDataOffset = iconDirStructureSize + iconSizes.Count * iconDirEntryStructureSize;
+			byte[][] imageDataArrays = new byte[iconSizes.Count][];
 			for( int i = 0; i < iconSizes.Count; i++ )
 			{
 				int width = iconSizes[i];
 				int height = iconSizes[i];
-				int imageDataLength = imageDataArrays[i].Length;
-				assert( stream.Length == iconDirStructureSize + i * iconDirEntryStructureSize );
-				writer.Write( (byte)(width >= 256 ? 0 : width) ); // 0 : width of image
-				writer.Write( (byte)(height >= 256 ? 0 : height) ); // 1 : height of image
-				writer.Write( (byte)0 ); // 2 : number of colors in palette
-				writer.Write( (byte)0 ); // 3 : reserved
-				writer.Write( (short)0 ); // 4 : number of color planes
-				writer.Write( (short)0 ); // 6 : bits per pixel
-				writer.Write( imageDataLength ); // 8 : image size
-				writer.Write( imageDataOffset ); // 12: offset of image data
-				imageDataOffset += imageDataLength;
+				generatePngData( svgPicture, width, height, data =>
+				{
+					SysIo.MemoryStream memoryStream = new();
+					data.SaveTo( memoryStream );
+					imageDataArrays[i] = memoryStream.ToArray();
+				} );
 			}
-			for( int i = 0; i < iconSizes.Count; i++ )
-				stream.Write( imageDataArrays[i] );
+
+			Sys.Console.WriteLine( $"Writing {outputFilePath}" );
+			using( SysIo.FileStream stream = SysIo.File.Create( outputFilePath ) )
+			{
+				// See https://en.wikipedia.org/wiki/ICO_(file_format)
+				const int iconDirStructureSize = 6;
+				const int iconDirEntryStructureSize = 16;
+				using SysIo.BinaryWriter writer = new( stream );
+				writer.Write( (short)0 );   // 0 : reserved
+				writer.Write( (short)1 );   // 2 : 1=ico, 2=cur
+				writer.Write( (short)iconSizes.Count ); // 4 : number of images
+				assert( stream.Length == iconDirStructureSize );
+				int imageDataOffset = iconDirStructureSize + iconSizes.Count * iconDirEntryStructureSize;
+				for( int i = 0; i < iconSizes.Count; i++ )
+				{
+					int width = iconSizes[i];
+					int height = iconSizes[i];
+					int imageDataLength = imageDataArrays[i].Length;
+					assert( stream.Length == iconDirStructureSize + i * iconDirEntryStructureSize );
+					writer.Write( (byte)(width >= 256 ? 0 : width) ); // 0 : width of image
+					writer.Write( (byte)(height >= 256 ? 0 : height) ); // 1 : height of image
+					writer.Write( (byte)0 ); // 2 : number of colors in palette
+					writer.Write( (byte)0 ); // 3 : reserved
+					writer.Write( (short)0 ); // 4 : number of color planes
+					writer.Write( (short)0 ); // 6 : bits per pixel
+					writer.Write( imageDataLength ); // 8 : image size
+					writer.Write( imageDataOffset ); // 12: offset of image data
+					imageDataOffset += imageDataLength;
+				}
+				for( int i = 0; i < iconSizes.Count; i++ )
+					stream.Write( imageDataArrays[i] );
+			}
 		}
 	}
 
