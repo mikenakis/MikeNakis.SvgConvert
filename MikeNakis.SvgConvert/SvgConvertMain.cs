@@ -3,6 +3,7 @@ namespace MikeNakis.SvgConvert;
 using System.Collections.Generic;
 using System.Linq;
 using MikeNakis.Clio.Extensions;
+using MikeNakis.Kit.FileSystem;
 using Sk = SkiaSharp;
 using Svg = Svg.Skia;
 using Sys = System;
@@ -39,8 +40,8 @@ sealed class Svg2IcoMain
 			Clio.IPositionalArgument<string?> outputFileArgument = argumentParser.AddStringPositional( "output-file", "The PNG file to write" );
 			if( !argumentParser.TryParse() )
 				return;
-			string inputFilePath = SysIo.Path.GetFullPath( inputFileArgument.Value );
-			string outputFilePath = getRelatedFilePath( inputFilePath, outputFileArgument.Value, ".png" );
+			FilePath inputFilePath = filePathFromArgument( inputFileArgument.Value );
+			FilePath outputFilePath = getRelatedFilePath( inputFilePath, outputFileArgument.Value, ".png" );
 			int? width = widthArgument.Value == null ? null : parseInt( widthArgument.Value );
 			int? height = heightArgument.Value == null ? null : parseInt( heightArgument.Value );
 			convertToPng( inputFilePath, outputFilePath, width, height );
@@ -53,8 +54,8 @@ sealed class Svg2IcoMain
 			if( !argumentParser.TryParse() )
 				return;
 			IReadOnlyList<int> iconSizes = iconSizesArgument.Value.Split( ',' ).Select( int.Parse ).ToList();
-			string inputFilePath = SysIo.Path.GetFullPath( inputFileArgument.Value );
-			string outputFilePath = getRelatedFilePath( inputFilePath, outputFileArgument.Value, ".ico" );
+			FilePath inputFilePath = filePathFromArgument( inputFileArgument.Value );
+			FilePath outputFilePath = getRelatedFilePath( inputFilePath, outputFileArgument.Value, ".ico" );
 			convertToWindowsIco( inputFilePath, outputFilePath, iconSizes );
 		} );
 		if( !argumentParser.TryParse( arguments ) )
@@ -62,12 +63,12 @@ sealed class Svg2IcoMain
 		return 0;
 	}
 
-	static Svg.SKSvg loadSvg( string inputFilePath )
+	static Svg.SKSvg loadSvg( FilePath inputFilePath )
 	{
 		var svg = new Svg.SKSvg();
 		try
 		{
-			using( SysIo.FileStream stream = SysIo.File.OpenRead( inputFilePath ) )
+			using( SysIo.FileStream stream = inputFilePath.OpenBinaryForReading() )
 				if( svg.Load( stream ) == null )
 					throw new Sys.InvalidOperationException( "Svg.Skia sucks" );
 		}
@@ -107,7 +108,7 @@ sealed class Svg2IcoMain
 		return (width, height);
 	}
 
-	static void convertToPng( string inputFilePath, string outputFilePath, int? maybeWidth, int? maybeHeight )
+	static void convertToPng( FilePath inputFilePath, FilePath outputFilePath, int? maybeWidth, int? maybeHeight )
 	{
 		if( !hasExtension( inputFilePath, ".svg" ) )
 			throw new Sys.InvalidOperationException( "input filename does not have an .svg extension" );
@@ -120,14 +121,14 @@ sealed class Svg2IcoMain
 			(int width, int height) = getWidthAndHeight( svgPicture, maybeWidth, maybeHeight );
 			generatePngData( svgPicture, width, height, data =>
 			{
-				using( SysIo.FileStream stream = SysIo.File.Create( outputFilePath ) )
+				using( SysIo.FileStream stream = outputFilePath.CreateBinary() )
 					data.SaveTo( stream );
 			} );
 		}
 		return;
 	}
 
-	static void convertToWindowsIco( string inputFilePath, string outputFilePath, IReadOnlyList<int> iconSizes )
+	static void convertToWindowsIco( FilePath inputFilePath, FilePath outputFilePath, IReadOnlyList<int> iconSizes )
 	{
 		if( !hasExtension( inputFilePath, ".svg" ) )
 			throw new Sys.InvalidOperationException( "input filename does not have an .svg extension" );
@@ -165,7 +166,7 @@ sealed class Svg2IcoMain
 			}
 		}
 
-		static void writeWindowsIco( Sk.SKPicture svgPicture, string outputFilePath, IReadOnlyList<int> iconSizes )
+		static void writeWindowsIco( Sk.SKPicture svgPicture, FilePath outputFilePath, IReadOnlyList<int> iconSizes )
 		{
 			byte[][] imageDataArrays = new byte[iconSizes.Count][];
 			for( int i = 0; i < iconSizes.Count; i++ )
@@ -181,7 +182,7 @@ sealed class Svg2IcoMain
 			}
 
 			Sys.Console.WriteLine( $"Writing {outputFilePath}" );
-			using( SysIo.FileStream stream = SysIo.File.Create( outputFilePath ) )
+			using( SysIo.FileStream stream = outputFilePath.CreateBinary() )
 			{
 				// See https://en.wikipedia.org/wiki/ICO_(file_format)
 				const int iconDirStructureSize = 6;
@@ -233,20 +234,29 @@ sealed class Svg2IcoMain
 		}
 	}
 
-	static string getRelatedFilePath( string sourceFilePath, string? targetFileName, string extension )
+	static FilePath filePathFromArgument( string argument )
+	{
+		string fullPathName = SysIo.Path.GetFullPath( argument );
+		return FilePath.FromAbsolutePath( fullPathName );
+	}
+
+	static FilePath getRelatedFilePath( FilePath sourceFilePath, string? targetFileName, string extension )
 	{
 		assert( extension.StartsWith( '.' ) );
 		if( targetFileName == null )
-			return SysIo.Path.ChangeExtension( sourceFilePath, extension );
-		string targetPath = SysIo.Path.GetFullPath( targetFileName );
-		if( targetFileName.EndsWith( '/' ) || targetFileName.EndsWith( '\\' ) || SysIo.Directory.Exists( targetPath ) )
-			return SysIo.Path.Combine( targetPath, SysIo.Path.GetFileNameWithoutExtension( sourceFilePath ) + extension );
-		return targetPath;
+			return sourceFilePath.WithReplacedExtension( extension );
+		string targetPathName = SysIo.Path.GetFullPath( targetFileName );
+		if( targetFileName.EndsWith( '/' ) || targetFileName.EndsWith( '\\' ) || SysIo.Directory.Exists( targetPathName ) )
+		{
+			DirectoryPath targetDirectoryPath = DirectoryPath.FromAbsolutePath( targetPathName );
+			return targetDirectoryPath.File( sourceFilePath.GetFileNameWithoutExtension() + extension );
+		}
+		return FilePath.FromAbsolutePath( targetPathName );
 	}
 
-	static bool hasExtension( string filePath, string extension )
+	static bool hasExtension( FilePath filePath, string extension )
 	{
-		return string.Equals( SysIo.Path.GetExtension( filePath ), extension, Sys.StringComparison.OrdinalIgnoreCase );
+		return string.Equals( filePath.Extension, extension, Sys.StringComparison.OrdinalIgnoreCase );
 	}
 
 	static void assert( bool condition )

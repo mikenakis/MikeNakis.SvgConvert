@@ -1,10 +1,11 @@
 namespace MikeNakis.SvgConvert_Test;
 
+using MikeNakis.Kit;
+using MikeNakis.Kit.FileSystem;
 using MikeNakis.SvgConvert;
 using static MikeNakis.Kit.GlobalStatics;
 using Sys = System;
 using SysCrypto = System.Security.Cryptography;
-using SysIo = System.IO;
 using VSTesting = Microsoft.VisualStudio.TestTools.UnitTesting;
 
 [VSTesting.TestClass]
@@ -15,7 +16,7 @@ public sealed class T101_SvgConvertTests
 	[VSTesting.TestMethod]
 	public void T101_Converts_Svg_To_Png()
 	{
-		string outputFilePath = SysIo.Path.Combine( outputDirectoryPath(), "MikeNakis.SvgConvert-icon.png" );
+		FilePath outputFilePath = outputDirectoryPath().File( "MikeNakis.SvgConvert-icon.png" );
 		convert( "png", inputFilePath(), outputFilePath, "--width=100" );
 		report( outputFilePath );
 	}
@@ -23,37 +24,44 @@ public sealed class T101_SvgConvertTests
 	[VSTesting.TestMethod]
 	public void T102_Converts_Svg_To_Windows_Ico()
 	{
-		string outputFilePath = SysIo.Path.Combine( outputDirectoryPath(), "MikeNakis.SvgConvert-icon.ico" );
+		FilePath outputFilePath = outputDirectoryPath().File( "MikeNakis.SvgConvert-icon.ico" );
 		convert( "windows-ico", inputFilePath(), outputFilePath );
 		report( outputFilePath );
 	}
 
-	static string inputFilePath()
+	static FilePath inputFilePath()
 	{
-		return SysIo.Path.Combine( Sys.AppContext.BaseDirectory, svgFileName );
+		// Normally, the input file would be looked up in Sys.AppContext.BaseDirectory; however, under Testana, this
+		// does not work; instead, the input file must be looked up next to the test assembly. (See "Caveats"
+		// section of Testana documentation.)
+		string testAssemblyPathName = typeof( T101_SvgConvertTests ).Assembly.Location;
+		FilePath testAssemblyFilePath = FilePath.FromAbsolutePath( testAssemblyPathName );
+		DirectoryPath testAssemblyDirectoryPath = testAssemblyFilePath.Directory;
+		return testAssemblyDirectoryPath.File( svgFileName );
 	}
 
 	// [Claude] The output directory has a fixed name, so that the tests stay deterministic.
 	// [Claude] The directory is not deleted afterwards, so that the generated files can be inspected.
-	static string outputDirectoryPath()
+	static DirectoryPath outputDirectoryPath()
 	{
-		string directoryPath = SysIo.Path.Combine( SysIo.Path.GetTempPath(), "MikeNakis.SvgConvert Test" );
-		SysIo.Directory.CreateDirectory( directoryPath );
+		DirectoryPath temporaryDirectoryPath = DotNetHelpers.GetTempDirectoryPath();
+		DirectoryPath directoryPath = temporaryDirectoryPath.Directory( "MikeNakis.SvgConvert Test" );
+		directoryPath.CreateIfNotExist();
 		return directoryPath;
 	}
 
-	static void convert( string verb, string inputFilePath, string outputFilePath, params string[] options )
+	static void convert( string verb, FilePath inputFilePath, FilePath outputFilePath, params string[] options )
 	{
-		SysIo.File.Delete( outputFilePath );
-		string[] arguments = [verb, .. options, inputFilePath, outputFilePath];
+		outputFilePath.DeleteIfExists();
+		string[] arguments = [verb, .. options, inputFilePath.Path, outputFilePath.Path];
 		int exitCode = Svg2IcoMain.Main( arguments );
 		Assert( exitCode == 0 );
-		Assert( SysIo.File.Exists( outputFilePath ) );
+		Assert( outputFilePath.Exists() );
 	}
 
-	static void report( string filePath )
+	static void report( FilePath filePath )
 	{
-		byte[] content = SysIo.File.ReadAllBytes( filePath );
+		byte[] content = filePath.ReadAllBytes();
 		byte[] hash = SysCrypto.SHA256.HashData( content );
 		string hashText = Sys.Convert.ToHexString( hash );
 		Sys.Console.WriteLine( $"File: {filePath}" );
