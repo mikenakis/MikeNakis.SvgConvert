@@ -1,9 +1,10 @@
 namespace MikeNakis.SvgConvert_Test;
 
 using MikeNakis.SvgConvert;
+using static MikeNakis.Kit.GlobalStatics;
 using Sys = System;
-using SysIo = System.IO;
 using SysCrypto = System.Security.Cryptography;
+using SysIo = System.IO;
 using VSTesting = Microsoft.VisualStudio.TestTools.UnitTesting;
 
 [VSTesting.TestClass]
@@ -46,8 +47,8 @@ public sealed class T101_SvgConvertTests
 		SysIo.File.Delete( outputFilePath );
 		string[] arguments = [verb, .. options, inputFilePath, outputFilePath];
 		int exitCode = Svg2IcoMain.Main( arguments );
-		VSTesting.Assert.AreEqual( 0, exitCode );
-		VSTesting.Assert.IsTrue( SysIo.File.Exists( outputFilePath ) );
+		Assert( exitCode == 0 );
+		Assert( SysIo.File.Exists( outputFilePath ) );
 	}
 
 	static void report( string filePath )

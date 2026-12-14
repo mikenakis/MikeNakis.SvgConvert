@@ -13,6 +13,21 @@
 		<ProjectReference Include="..\MikeNakis.SvgConvert\MikeNakis.SvgConvert.csproj" />
 	</ItemGroup>
 
+	<!-- PEARL: Dotnet does not support swapping between package and project dependencies. The following nonsense is
+	            necessary to work around this limitation. See https://github.com/dotnet/project-system/issues/195 -->
+	<Choose>
+		<When Condition="Exists('$(MSBuildProjectDirectory)\..\..\MikeNakis.Kit\MikeNakis.Kit\MikeNakis.Kit.csproj')">
+			<ItemGroup>
+				<ProjectReference Include="$(MSBuildProjectDirectory)\..\..\MikeNakis.Kit\MikeNakis.Kit\MikeNakis.Kit.csproj" />
+			</ItemGroup>
+		</When>
+		<Otherwise>
+			<ItemGroup>
+				<PackageReference Include="MikeNakis.Kit-$(PackagesConfiguration)" Version="5.6.0" />
+			</ItemGroup>
+		</Otherwise>
+	</Choose>
+
 	<ItemGroup>
 		<None Include="..\MikeNakis.SvgConvert\MikeNakis.SvgConvert-icon.svg" CopyToOutputDirectory="PreserveNewest" Visible="False" />
 	</ItemGroup>
